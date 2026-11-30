@@ -6,7 +6,10 @@
  * re-mapping a column or reassigning a group instant, and avoids
  * inventing server-side session state for a draft that may never be saved.
  *
- * Stages: upload -> review (who/what) -> lab (values + prep steps) -> done (+ e-mail).
+ * Stages: upload -> review (who/what) -> lab (values + prep steps)
+ *         -> extras (extra analyses) -> done (+ e-mail).
+ * Every step change goes through goTo() (see "navigation"), which also
+ * keeps the browser history, so Back / Forward move between steps.
  *
  * state:
  *   payload   - raw response from /samples/import/parse
@@ -42,6 +45,9 @@
     columnVisibility: new Map(),
     committing: false,
     result: null,
+    // Shown step, and the furthest one reached with the current file.
+    step: "upload",
+    reached: 0,
   };
 
   // ---------------------------------------------------------------- utils
@@ -108,8 +114,11 @@
   };
 
   const STEPS = ["upload", "review", "lab", "extras", "done"];
+  // Shows one step. Call goTo() instead: it checks the steps' gates and
+  // keeps the browser history in step.
   const setStep = (step) => {
     const index = STEPS.indexOf(step);
+    state.step = step;
     root.querySelectorAll("[data-stage]").forEach((el) => {
       el.hidden = el.dataset.stage !== step;
     });
@@ -126,6 +135,12 @@
       el.hidden = el.dataset.footFor !== step;
     });
     $("[data-file-chip]").hidden = step === "upload" || !state.draft;
+    // Back on Upload with a file still loaded: say that nothing was lost.
+    const kept = $("[data-upload-kept]");
+    if (kept) {
+      kept.hidden = step !== "upload" || !state.draft;
+      if (state.draft) $("[data-upload-kept-name]").textContent = state.draft.file_name;
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -134,6 +149,92 @@
     event.preventDefault();
     event.returnValue = "";
   };
+
+  // ------------------------------------------------------------ navigation
+  //
+  // One way between steps for the Back / Continue buttons, the step
+  // indicator and the browser's Back / Forward buttons. Every step change
+  // pushes a history entry ({importStep}), so the browser's Back goes one
+  // step back instead of leaving the wizard; the page's own entry is Upload.
+
+  // Leaving a step forward needs its gate; going back never does. Upload
+  // needs a loaded file, Review and Lab values their checks (the ones that
+  // disable Continue), Extra analyses a finished import (only *Import
+  // samples* gets past it). `alert` shows why a gate held.
+  const STEP_GATES = {
+    upload: { ok: () => Boolean(state.draft) },
+    review: { ok: () => !reviewProblems().length, alert: () => renderAlerts() },
+    lab: { ok: () => !labProblems().length, alert: () => renderLabAlerts() },
+    extras: { ok: () => Boolean(state.result) },
+  };
+  const STEP_ENTER = { lab: () => renderLabStage(), extras: () => renderExtrasStage() };
+
+  /**
+   * Shows `step`, or the furthest step towards it that the gates allow, and
+   * returns the step shown. `history`: "push" (a button or the indicator:
+   * add an entry), "sync" (the browser already moved: correct its entry
+   * when another step is shown) or "none".
+   */
+  function goTo(step, { history: mode = "push" } = {}) {
+    // While the import is being saved, stay put.
+    if (state.committing && !state.result) {
+      if (mode === "sync") window.history.pushState({ importStep: state.step }, "");
+      return state.step;
+    }
+    const from = STEPS.indexOf(state.step);
+    let to = Math.max(0, STEPS.indexOf(step));
+    // Imported: nothing can be changed any more, so stay on the result.
+    if (state.result) to = STEPS.indexOf("done");
+    let held = null;
+    for (let i = from; i < to; i += 1) {
+      const gate = STEP_GATES[STEPS[i]];
+      if (gate && !gate.ok()) { held = gate; to = i; break; }
+    }
+    const name = STEPS[to];
+    const moved = name !== state.step;
+    if (moved) {
+      setStep(name);
+      STEP_ENTER[name]?.();
+    }
+    held?.alert?.();
+    if (name !== "done") state.reached = Math.max(state.reached, to);
+    if (mode === "push" && moved) window.history.pushState({ importStep: name }, "");
+    if (mode === "sync" && name !== step) window.history.replaceState({ importStep: name }, "");
+    renderStepNav();
+    return name;
+  }
+
+  // A step in the indicator can be clicked once it was reached with the
+  // loaded file — not the current one, and nothing after the import.
+  function renderStepNav() {
+    root.querySelectorAll(".import-step-go").forEach((button) => {
+      const step = button.dataset.stepGo;
+      button.disabled = !state.draft || Boolean(state.result) || step === "done"
+        || step === state.step || STEPS.indexOf(step) > state.reached;
+      // Reached before but ahead of the shown step: say it can be reopened.
+      button.closest(".import-step").classList.toggle(
+        "is-reached", !button.disabled && STEPS.indexOf(step) > STEPS.indexOf(state.step)
+      );
+    });
+  }
+
+  root.querySelectorAll("[data-step-go]").forEach((button) => {
+    button.addEventListener("click", () => goTo(button.dataset.stepGo));
+  });
+
+  window.addEventListener("popstate", (event) => {
+    // An entry without a step is the page's own first one: Upload.
+    const step = event.state?.importStep || "upload";
+    const dialog = root.querySelector("[data-commit-dialog]");
+    if (dialog?.open) dialog.close();
+    const shown = goTo(step, { history: "sync" });
+    if (state.result && shown !== step) {
+      window.SAMSToast?.show(
+        "These samples are already imported. Use “Import another file” to start a new import.", "info"
+      );
+    }
+  });
+  window.history.replaceState({ ...(window.history.state || {}), importStep: "upload" }, "");
 
   const optionList = (options, current, placeholder) =>
     [`<option value="">${esc(placeholder)}</option>`]
@@ -166,7 +267,8 @@
         return;
       }
       applyPayload(payload);
-      setStep("review");
+      state.reached = 0;
+      goTo("review");
       window.addEventListener("beforeunload", guardUnload);
     } catch (error) {
       showError("Upload failed. Check your connection and try again.", {
@@ -200,28 +302,18 @@
     state.draft = null;
     state.result = null;
     showError("");
-    setStep("upload");
+    state.reached = 0;
+    goTo("upload");
   });
   $("[data-invoice-enabled]").addEventListener("change", (event) => {
     state.party.invoice.enabled = event.target.checked;
     renderParty("invoice");
     renderAlerts();
   });
-  $("[data-back-review]").addEventListener("click", () => setStep("review"));
-  $("[data-goto-lab]").addEventListener("click", () => {
-    if (reviewProblems().length) { renderAlerts(); return; }
-    setStep("lab");
-    renderLabStage();
-  });
-  $("[data-back-lab]").addEventListener("click", () => {
-    setStep("lab");
-    renderLabStage();
-  });
-  $("[data-goto-extras]").addEventListener("click", () => {
-    if (labProblems().length) { renderLabAlerts(); return; }
-    setStep("extras");
-    renderExtrasStage();
-  });
+  $("[data-back-review]").addEventListener("click", () => goTo("review"));
+  $("[data-goto-lab]").addEventListener("click", () => goTo("lab"));
+  $("[data-back-lab]").addEventListener("click", () => goTo("lab"));
+  $("[data-goto-extras]").addEventListener("click", () => goTo("extras"));
 
   // ------------------------------------------------------------ bootstrap
 
@@ -1685,7 +1777,7 @@
       state.result = result;
       window.removeEventListener("beforeunload", guardUnload);
       renderDone(result);
-      setStep("done");
+      goTo("done");
       window.SAMSToast?.show(`Imported ${result.sample_count} sample(s).`, "success");
       loadEmailPreview(result);
     } catch (error) {

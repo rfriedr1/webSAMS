@@ -24,11 +24,11 @@
       <button type="button" class="import-link" data-restart>Use a different file</button>
     </p>
     <ol class="import-steps" data-import-steps aria-label="Import progress">
-      <li class="import-step is-current" data-step="upload"><span class="import-step-mark">1</span>Upload</li>
-      <li class="import-step" data-step="review"><span class="import-step-mark">2</span>Review</li>
-      <li class="import-step" data-step="lab"><span class="import-step-mark">3</span>Lab values</li>
-      <li class="import-step" data-step="extras"><span class="import-step-mark">4</span>Extra analyses</li>
-      <li class="import-step" data-step="done"><span class="import-step-mark">5</span>Imported</li>
+      <li class="import-step is-current" data-step="upload" aria-current="step"><button type="button" class="import-step-go" data-step-go="upload" disabled><span class="import-step-mark">1</span>Upload</button></li>
+      <li class="import-step" data-step="review"><button type="button" class="import-step-go" data-step-go="review" disabled><span class="import-step-mark">2</span>Review</button></li>
+      <li class="import-step" data-step="lab"><button type="button" class="import-step-go" data-step-go="lab" disabled><span class="import-step-mark">3</span>Lab values</button></li>
+      <li class="import-step" data-step="extras"><button type="button" class="import-step-go" data-step-go="extras" disabled><span class="import-step-mark">4</span>Extra analyses</button></li>
+      <li class="import-step" data-step="done"><button type="button" class="import-step-go" data-step-go="done" disabled><span class="import-step-mark">5</span>Imported</button></li>
     </ol>
   </header>
 
@@ -39,6 +39,11 @@
     {% if not can("edit_records") %}
     <p class="view-only-note">View only: you can't import samples.</p>
     {% else %}
+    <p class="import-upload-kept" data-upload-kept hidden>
+      <strong data-upload-kept-name></strong> is still loaded, with your changes.
+      A new file replaces it.
+      <button type="button" class="import-link" data-step-go="review">Back to review</button>
+    </p>
     <div class="import-upload">
       <label class="import-dropzone" data-dropzone>
         <input type="file" accept=".xlsx,.xlsm" data-file-input class="sr-only" />
