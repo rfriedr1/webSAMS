@@ -62,12 +62,45 @@
 .import-step {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
   padding: 0.25rem 0.4rem;
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Each step is a button: enabled for a step already reached with the
+   loaded file (sample-import.js, renderStepNav), plain text otherwise. */
+.import-step-go {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 0;
+  margin: -0.15rem -0.3rem;
+  padding: 0.15rem 0.3rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.import-step-go:hover,
+.import-step-go:active {
+  transform: none;
+  box-shadow: none;
+  filter: none;
+}
+
+.import-step-go:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.import-step-go:not(:disabled):hover {
+  background: var(--brand-tint);
+  text-decoration: underline;
 }
 
 .import-step + .import-step::before {
@@ -101,6 +134,14 @@
 
 .import-step.is-done {
   color: var(--success);
+}
+
+.import-step.is-reached {
+  color: var(--brand);
+}
+
+.import-step.is-reached .import-step-mark {
+  border-color: var(--brand);
 }
 
 .import-step.is-done .import-step-mark {
@@ -249,6 +290,12 @@
 .import-link:hover,
 .import-suggest:hover {
   text-decoration: underline;
+}
+
+.import-upload-kept {
+  margin: 0 0 var(--space-3);
+  color: var(--ink-soft);
+  font-size: var(--text-base);
 }
 
 .import-spinner {

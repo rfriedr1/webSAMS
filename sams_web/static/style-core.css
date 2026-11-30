@@ -867,6 +867,7 @@ button[name="action"][value="preview"] {
 /* ---- Visible keyboard focus rings ----------------------------------- */
 
 button:focus-visible,
+.import-step-go:focus-visible,
 .brand:focus-visible,
 .command-palette-trigger:focus-visible,
 .main-nav a:focus-visible,
