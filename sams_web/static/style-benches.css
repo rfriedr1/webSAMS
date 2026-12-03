@@ -120,6 +120,13 @@
   text-decoration: underline;
 }
 
+/* + Target beside Target #: the compact record-action look, on the
+   inputs' line and as tall as them (2.4rem + borders). */
+button.bench-add-target {
+  align-self: flex-end;
+  min-height: 2.5rem;
+}
+
 /* One stepper for every lookup field. Sample # is a text input
    (barcode-safe); Prep # / Target # are number inputs whose native spinner
    and datalist arrow are hidden below so all three look the same. */

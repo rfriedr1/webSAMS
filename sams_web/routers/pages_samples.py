@@ -227,9 +227,20 @@ def create_new_target_for_sample_prep(
         target_nr = service.create_next_target_for_sample_prep(sample_nr, prep_nr)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    if (return_to or "").strip().lower() == "target":
+    destination = (return_to or "").strip().lower()
+    if destination == "target":
         return RedirectResponse(
             url=f"/samples/{sample_nr}/preparations/{prep_nr}/targets/{target_nr}",
+            status_code=303,
+        )
+    if destination == "graph_bench":
+        # Back to Lab → Graphitization with the new target loaded.
+        return RedirectResponse(
+            url=(
+                f"/lab/graphitization?graph_sample_nr={sample_nr}"
+                f"&graph_prep_nr={prep_nr}&graph_target_nr={target_nr}"
+                f"&graph_notice=Target+{target_nr}+created+in+Prep+{prep_nr}."
+            ),
             status_code=303,
         )
     return RedirectResponse(
