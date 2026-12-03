@@ -53,7 +53,7 @@ Paths assume the app lives in `C:\webSAMS`; adjust if you choose another folder.
 | **NSSM** (Non-Sucking Service Manager) from [nssm.cc](https://nssm.cc/download) | Runs SAMS Web as a Windows service. Copy `win64\nssm.exe` to e.g. `C:\Tools\nssm\` and add that folder to `PATH`. |
 | Network access to MySQL | TCP **3306** from this server to the database host. Test: `Test-NetConnection 192.168.123.30 -Port 3306` → `TcpTestSucceeded : True`. |
 | MySQL account | Read/write on the SAMS database. Never commit its password (it belongs only in `.env`). |
-| Correct clock and time zone | Imports stamp `in_date` and the +90-day `desired_date` with the server's local date. |
+| Correct clock and time zone | Imports stamp `in_date` and the `desired_date` (+ the turnaround from Setup → Projects) with the server's local date. |
 
 Check Python afterwards (new PowerShell window):
 

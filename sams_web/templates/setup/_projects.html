@@ -1,0 +1,30 @@
+{#- Setup editor for sections of kind "projects" (see setup_handlers.py, project_settings.py). Included by setup.html. -#}
+<form method="post" action="{{ active_section.form_action }}">
+  <h4 class="setup-subhead">New projects</h4>
+  <div class="setup-threshold-list">
+    <div class="setup-threshold-row">
+      <label class="setup-threshold-label" for="projects-turnaround-days">
+        <strong>Turnaround</strong>
+        <span class="setup-note">
+          A new project's desired date is its in date plus this many days: in the sample import and for a new project on a submitter page. Projects already stored keep their date.
+        </span>
+      </label>
+      <div class="setup-threshold-input">
+        <input
+          id="projects-turnaround-days"
+          type="number"
+          min="{{ active_section.turnaround_min }}"
+          max="{{ active_section.turnaround_max }}"
+          step="1"
+          name="turnaround_days"
+          value="{{ active_section.turnaround_days }}"
+          required
+        />
+        <span class="setup-threshold-unit">days</span>
+      </div>
+    </div>
+  </div>
+  <div class="setup-actions">
+    <button type="submit" class="setup-save">Save</button>
+  </div>
+</form>

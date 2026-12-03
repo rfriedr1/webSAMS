@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 import re
 from typing import Any
 
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from sams_web.detail_update import DetailUpdateConfig, apply_detail_update
 from sams_web.models import Preparation, Project, Sample, Target, Submitter
+from sams_web.project_settings import ProjectSettingsStore
 from sams_web.repositories import SamsRepository
 from sams_web.viewmodels.detail_sections_sample_lab import (
     PREPARATION_DETAIL,
@@ -621,7 +622,7 @@ class SamsService:
             "project": project_name,
             "user_nr": user_nr,
             "in_date": today,
-            "desired_date": today + timedelta(days=90),
+            "desired_date": ProjectSettingsStore(self.setup_store).desired_date(today),
             "status": "planned",
             "out_date": None,
         }

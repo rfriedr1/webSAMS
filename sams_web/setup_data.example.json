@@ -88,6 +88,9 @@
   "analysis": {
     "magazine_limit": 200
   },
+  "projects": {
+    "turnaround_days": 60
+  },
   "sample_photos": {
     "folder": "\\\\192.168.123.30\\KTA\\SAMS Images"
   },
