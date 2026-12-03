@@ -63,6 +63,17 @@
           {{ stepper_buttons("data-bench-number-step", "preparation") }}
         </div>
       </div>
+      {#- + Prep adds one more preparation (with target 1) to the loaded
+          sample, like the + Prep on the sample page. The button belongs to
+          the POST form below the lookup (forms cannot nest), via `form=`. -#}
+      {% if bench_entry and can("edit_records") %}
+      <button
+        type="submit"
+        form="prep-bench-add-prep"
+        class="record-action bench-add-record"
+        title="Add a preparation to sample {{ bench_entry.sample.sample_nr }}"
+      >+ Prep</button>
+      {% endif %}
       {% if bench_entry and bench_entry.preparations %}
       <datalist id="prep-bench-prep-options">
         {% for prep_option in bench_entry.preparations %}
@@ -76,6 +87,18 @@
       <a class="bench-open-link" href="/samples/{{ bench_entry.sample.sample_nr }}/preparations/{{ bench_entry.preparation.prep_nr }}">Open full preparation <span aria-hidden="true">›</span></a>
       {% endif %}
     </form>
+    {% if bench_entry and can("edit_records") %}
+    <form
+      id="prep-bench-add-prep"
+      method="post"
+      action="/samples/{{ bench_entry.sample.sample_nr }}/add-preparation"
+      hidden
+      onsubmit="return window.confirm('Create one more preparation (with target 1) for sample {{ bench_entry.sample.sample_nr }}?' + (document.querySelector('[data-prep-bench-save-form] .is-dirty') ? '\n\nUnsaved changes on the bench will be lost.' : ''));"
+    >
+      <input type="hidden" name="return_to" value="prep_bench" />
+      <input type="hidden" name="show_on_hold" value="{{ 'true' if show_on_hold else 'false' }}" />
+    </form>
+    {% endif %}
 
     {% if bench_saved or bench_notice %}
     <div class="inline-notice bench-notice">

@@ -61,6 +61,17 @@ class RawDataError(Exception):
         self.detail = detail
 
 
+#: Flags every new preparation / target is created with: the column defaults
+#: of `preparation_t` / `target_t`, written explicitly. An unset mapped column
+#: is INSERTed as NULL, which overrides the database default, and the lab
+#: queues filter on `stop = 0`, so a NULL Discarded flag would drop the new
+#: record out of every queue. Used by every + Prep / + Target button and the
+#: sample import. `editallowed` 1 is what BATS finds on a target it has not
+#: evaluated yet (13 772 of 13 992 unmeasured targets, 2026-12).
+NEW_PREPARATION_FLAGS: dict[str, int] = {"stop": 0, "p_no_leftover": 0}
+NEW_TARGET_FLAGS: dict[str, int] = {"stop": 0, "combustion": 0, "editallowed": 1}
+
+
 class SamsRepository:
     """DB repository mirroring core `_dm.pas` data functions."""
 
@@ -323,17 +334,13 @@ class SamsRepository:
         return sample
 
     def create_blank_prep(self, sample_nr: int, prep_nr: int = 1) -> Preparation:
-        # Legacy flags: write 0 explicitly. An unset mapped column is INSERTed
-        # as NULL, and the lab queues filter on `stop = 0`, so a NULL Discarded
-        # flag would drop the new preparation out of every queue.
-        prep = Preparation(sample_nr=sample_nr, prep_nr=prep_nr, stop=0, p_no_leftover=0)
+        prep = Preparation(sample_nr=sample_nr, prep_nr=prep_nr, **NEW_PREPARATION_FLAGS)
         self.session.add(prep)
         self.session.flush()
         return prep
 
     def create_blank_target(self, sample_nr: int, prep_nr: int = 1, target_nr: int = 1) -> Target:
-        # `stop` (Discarded) written as 0, not NULL: see `create_blank_prep`.
-        target = Target(sample_nr=sample_nr, prep_nr=prep_nr, target_nr=target_nr, stop=0)
+        target = Target(sample_nr=sample_nr, prep_nr=prep_nr, target_nr=target_nr, **NEW_TARGET_FLAGS)
         self.session.add(target)
         self.session.flush()
         return target

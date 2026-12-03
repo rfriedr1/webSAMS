@@ -120,9 +120,10 @@
   text-decoration: underline;
 }
 
-/* + Target beside Target #: the compact record-action look, on the
-   inputs' line and as tall as them (2.4rem + borders). */
-button.bench-add-target {
+/* + Prep beside Prep # (preparation bench), + Target beside Target #
+   (graphitization bench): the compact record-action look, on the inputs'
+   line and as tall as them (2.4rem + borders). */
+button.bench-add-record {
   align-self: flex-end;
   min-height: 2.5rem;
 }
