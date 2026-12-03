@@ -21,9 +21,10 @@ already" — the operator can edit any field in between.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Any
 
+from sams_web.project_settings import ProjectSettingsStore
 from sams_web.sample_import.fields import KIND_DATE, KIND_INTEGER, NUMERIC_KINDS, FieldRegistry
 from sams_web.sample_import.parser import sample_label_key
 
@@ -36,7 +37,6 @@ from sams_web.sample_import.parser import sample_label_key
 DEFAULT_PROJECT_STATUS = "planned"
 DEFAULT_PROJECT_PRIORITY = 1          # 0 Low / 1 Normal / 2 High
 DEFAULT_PROJECT_PRICE = "300"
-DEFAULT_TURNAROUND_DAYS = 90
 DEFAULT_LOOKUP_VALUE = "undefined"    # material_t / sampletype_t / fraction_t row
 DEFAULT_SAMPLE_EDITABLE = 1
 DEFAULT_SAMPLE_NOT_TOBEDATED = 0
@@ -434,6 +434,7 @@ def _resolve_project(
     invoice_nr: int | None,
     today: date,
     sanitizer: Any,
+    turnaround: ProjectSettingsStore,
 ) -> _ProjectRef:
     project_input = payload.get("project") or {}
 
@@ -458,9 +459,9 @@ def _resolve_project(
         for field_name, getter in _PROJECT_LOOKUP_GETTERS.items()
     }
     in_date = _parse_iso_date(project_input.get("in_date")) or today
-    desired_date = _parse_iso_date(project_input.get("desired_date")) or (
-        in_date + timedelta(days=DEFAULT_TURNAROUND_DAYS)
-    )
+    # The wizard pre-fills it; an emptied field falls back to the turnaround
+    # from Setup → Projects.
+    desired_date = _parse_iso_date(project_input.get("desired_date")) or turnaround.desired_date(in_date)
     try:
         priority = int(project_input.get("priority", DEFAULT_PROJECT_PRIORITY))
     except (TypeError, ValueError):
@@ -731,6 +732,7 @@ def commit_import(
         invoice_nr=invoice.user_nr if invoice else None,
         today=today,
         sanitizer=TextSanitizer,
+        turnaround=ProjectSettingsStore(service.setup_store),
     )
     sample_nrs, sample_labels = _create_samples(
         repo,
@@ -763,7 +765,6 @@ __all__ = [
     "DEFAULT_PROJECT_PRICE",
     "DEFAULT_PROJECT_PRIORITY",
     "DEFAULT_PROJECT_STATUS",
-    "DEFAULT_TURNAROUND_DAYS",
     "ImportCommitError",
     "NO_PREPARATION_METHOD",
     "needs_no_preparation",

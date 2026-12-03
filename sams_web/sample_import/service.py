@@ -7,14 +7,14 @@ gets back an `ImportResult`.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
 from sams_web.import_settings import EmailSettingsStore, ImportHeadingStore
+from sams_web.project_settings import ProjectSettingsStore
 from sams_web.sample_import.commit import (
     DEFAULT_PROJECT_PRICE,
     DEFAULT_PROJECT_PRIORITY,
-    DEFAULT_TURNAROUND_DAYS,
     PREP_STEP_FIELDS,
     ImportResult,
     commit_import,
@@ -258,7 +258,7 @@ def parse_submission(
     project_values = dict(draft.project.values)
     project_values.setdefault("in_date", today.isoformat())
     project_values.setdefault(
-        "desired_date", (today + timedelta(days=DEFAULT_TURNAROUND_DAYS)).isoformat()
+        "desired_date", ProjectSettingsStore(service.setup_store).desired_date(today).isoformat()
     )
     project_values.setdefault("priority", DEFAULT_PROJECT_PRIORITY)
     project_values.setdefault("price", DEFAULT_PROJECT_PRICE)

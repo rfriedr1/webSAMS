@@ -14,6 +14,7 @@ SETUP_SECTION_SAMPLE_PHOTOS = "sample_photos"
 SETUP_SECTION_EA_CHECKS = "ea_checks"
 SETUP_SECTION_LAB_STAFF = "lab_staff"
 SETUP_SECTION_ANALYSIS = "analysis"
+SETUP_SECTION_PROJECTS = "projects"
 
 
 @dataclass(frozen=True)
@@ -98,6 +99,14 @@ SETUP_SECTIONS: tuple[SetupSection, ...] = (
         editable=True,
         status="active",
         form_action="/setup/analysis",
+    ),
+    SetupSection(
+        key=SETUP_SECTION_PROJECTS,
+        title="Projects",
+        description="Defaults for new projects: the turnaround that sets the desired date (sample import and new project).",
+        editable=True,
+        status="active",
+        form_action="/setup/projects",
     ),
 )
 

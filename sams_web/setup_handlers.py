@@ -26,6 +26,7 @@ from sams_web.ea_checks import ELEMENTS, EaCheckSettingsStore
 from sams_web.lab_staff import LabStaffStore
 from sams_web.lab_warning_thresholds import LAB_WARNING_THRESHOLD_FIELDS
 from sams_web.magazine_list import MAX_MAGAZINE_LIMIT, MIN_MAGAZINE_LIMIT, AnalysisSettingsStore
+from sams_web.project_settings import MAX_TURNAROUND_DAYS, MIN_TURNAROUND_DAYS, ProjectSettingsStore
 from sams_web.sample_import.vocabulary import SAMPLE_COLUMN_SYNONYMS
 from sams_web.sample_photos import SamplePhotoSettingsStore
 from sams_web.setup_sections import (
@@ -36,6 +37,7 @@ from sams_web.setup_sections import (
     SETUP_SECTION_GRAPHITIZATION_SYSTEMS,
     SETUP_SECTION_IMPORT_HEADINGS,
     SETUP_SECTION_LAB_WARNING_THRESHOLDS,
+    SETUP_SECTION_PROJECTS,
     SETUP_SECTION_SAMPLE_PHOTOS,
     SETUP_SECTION_STANDARD_THRESHOLDS,
 )
@@ -405,6 +407,29 @@ class AnalysisHandler(SetupSectionHandler):
         return context
 
 
+class ProjectsHandler(SetupSectionHandler):
+    kind = "projects"
+
+    def context(self, service):
+        store = ProjectSettingsStore(service.setup_store)
+        return {
+            "storage_section": store.section_key,
+            "turnaround_days": store.turnaround_days(),
+            "turnaround_min": MIN_TURNAROUND_DAYS,
+            "turnaround_max": MAX_TURNAROUND_DAYS,
+        }
+
+    def read_form(self, form):
+        return {"turnaround_days": str(form.get("turnaround_days") or "")}
+
+    def save(self, service, payload):
+        ProjectSettingsStore(service.setup_store).update(payload)
+
+    def keep_typed(self, context, payload):
+        context["turnaround_days"] = payload.get("turnaround_days", "")
+        return context
+
+
 SETUP_HANDLERS: dict[str, SetupSectionHandler] = {
     SETUP_SECTION_STANDARD_THRESHOLDS: StandardThresholdsHandler(),
     SETUP_SECTION_GRAPHITIZATION_SYSTEMS: GraphitizationSystemsHandler(),
@@ -415,6 +440,7 @@ SETUP_HANDLERS: dict[str, SetupSectionHandler] = {
     SETUP_SECTION_EA_CHECKS: EaChecksHandler(),
     SETUP_SECTION_LAB_STAFF: LabStaffHandler(),
     SETUP_SECTION_ANALYSIS: AnalysisHandler(),
+    SETUP_SECTION_PROJECTS: ProjectsHandler(),
 }
 
 #: Sections registered in `setup_sections.py` without a handler render the
