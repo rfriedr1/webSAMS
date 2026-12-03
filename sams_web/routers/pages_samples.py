@@ -199,15 +199,29 @@ def sample_photo_file(
 def create_new_preparation_for_sample(
     sample_nr: int,
     return_to: str | None = Form(default=None),
+    show_on_hold: str | None = Form(default=None),
     service: SamsService = Depends(get_service),
 ):
     try:
         prep_nr, target_nr = service.create_next_prep_for_sample(sample_nr)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    if (return_to or "").strip().lower() == "preparation":
+    destination = (return_to or "").strip().lower()
+    if destination == "preparation":
         return RedirectResponse(
             url=f"/samples/{sample_nr}/preparations/{prep_nr}",
+            status_code=303,
+        )
+    if destination == "prep_bench":
+        # Back to Lab → Preparation with the new preparation loaded; the
+        # bench's "include held samples" switch is carried through.
+        hold = "true" if (show_on_hold or "").strip().lower() == "true" else "false"
+        return RedirectResponse(
+            url=(
+                f"/lab/preparation?show_on_hold={hold}&bench_sample_nr={sample_nr}"
+                f"&bench_prep_nr={prep_nr}"
+                f"&bench_notice=Prep+{prep_nr}+created+with+target+{target_nr}."
+            ),
             status_code=303,
         )
     return RedirectResponse(
