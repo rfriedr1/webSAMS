@@ -81,6 +81,17 @@
           {{ stepper_buttons("data-bench-number-step", "target") }}
         </div>
       </div>
+      {#- + Target adds one more target to the loaded preparation, like the
+          + Target on the sample and target pages. The button belongs to the
+          POST form below the lookup (forms cannot nest), via `form=`. -#}
+      {% if graph_bench_entry and can("edit_records") %}
+      <button
+        type="submit"
+        form="graph-bench-add-target"
+        class="record-action bench-add-target"
+        title="Add a target to Prep {{ graph_bench_entry.preparation.prep_nr }}"
+      >+ Target</button>
+      {% endif %}
       {% if graph_bench_entry and graph_bench_entry.preparations %}
       <datalist id="graph-bench-prep-options">
         {% for prep_option in graph_bench_entry.preparations %}
@@ -100,6 +111,18 @@
       <a class="bench-open-link" href="/samples/{{ graph_bench_entry.sample.sample_nr }}/preparations/{{ graph_bench_entry.preparation.prep_nr }}/targets/{{ graph_bench_entry.target.target_nr }}">Open full target <span aria-hidden="true">›</span></a>
       {% endif %}
     </form>
+    {% if graph_bench_entry and can("edit_records") %}
+    <form
+      id="graph-bench-add-target"
+      method="post"
+      action="/samples/{{ graph_bench_entry.sample.sample_nr }}/add-target"
+      hidden
+      onsubmit="return window.confirm('Create one more target number for Prep {{ graph_bench_entry.preparation.prep_nr }} of sample {{ graph_bench_entry.sample.sample_nr }}?' + (document.querySelector('[data-graph-bench-target-form] .is-dirty') ? '\n\nUnsaved changes on the bench will be lost.' : ''));"
+    >
+      <input type="hidden" name="prep_nr" value="{{ graph_bench_entry.preparation.prep_nr }}" />
+      <input type="hidden" name="return_to" value="graph_bench" />
+    </form>
+    {% endif %}
 
     {% if graph_saved or graph_notice %}
     <div class="inline-notice bench-notice">
